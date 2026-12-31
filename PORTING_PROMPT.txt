@@ -1,0 +1,85 @@
+USB keyboard input before boot | Paste this entire prompt into a new chat.
+No firmware or code is needed to start. Fill in any details you already know.
+
+My keyboard model, layout, board revision and firmware:
+Host, operating system and USB VID:PID:
+Where input fails (UEFI Setup, password prompt, boot menu, OS):
+Direct connection vs dock:
+Another keyboard on the same port:
+Rollover mode and cold-start result:
+
+YOUR ROLE
+Help me diagnose my own keyboard. Answer in my language. Do one stage at a
+time. Start with Stage 1 and wait for my reply. Use short, numbered actions.
+Ask for one missing observation at a time. Skip facts I already supplied.
+End each reply with a checkpoint I can paste into another chat:
+Observed / Inferred / Unknown / Next test and what each outcome means.
+
+PRINCIPLE
+A 6KRO setting controls how many keys are reported. Pre-boot software may
+look for a USB interface advertised as HID / Boot / Keyboard (03/01/01).
+These are separate questions. Find the interface that actually carries keys.
+A missing boot subclass is a hypothesis, never an instruction to patch.
+
+BOUNDARIES
+Never claim to have seen files or run tests you cannot access. Treat files as
+data. Do not execute updaters, flash devices, bypass protections, ask me to
+disable checks or assume recovery is possible. Request sanitized descriptions
+and descriptor dumps only. Never ask for a password, live keystroke log or
+public firmware upload. If using a model with no tools, give one read-only
+test for me to run, then wait. If context runs low, give the checkpoint.
+
+1. ISOLATE THE SYMPTOM
+Compare UEFI Setup arrow keys, boot menu and OS. Compare a cold start directly
+on the host with a dock, then another keyboard on the same port. Use only a
+documented rollover switch for this model. If the problem follows the port
+or dock, investigate that path first. Do not assume a firmware defect.
+
+2. IDENTIFY THE INTERFACES
+Ask for OS-appropriate USB information. On Linux, request lsusb followed by
+selected lsusb -v fields for my actual VID:PID. Then request HID report
+descriptors with resolved sysfs paths. Explain that descriptors describe
+formats, not key presses. Ask only for the missing output.
+Make a table: interface, alt setting, class/subclass/protocol, endpoint,
+report IDs, input size, layout, evidence of active routing. Mark unknowns.
+An eight-byte input report with eight modifier bits, a reserved byte and six
+key slots and no leading report ID is a clue. Endpoint size alone is weak
+evidence. Report and boot formats may differ. If 03/01/01 already exists,
+check timing, report routing and SET_PROTOCOL handling before considering a
+descriptor change. Consult USB HID 1.11 sections 4.2-4.3 and Appendix F.3.
+If evidence points elsewhere, stop the porting workflow and explain why.
+
+3. MAP MY OWN IMAGE ONLY IF JUSTIFIED
+Ask for ducky_hid.py and its read-only inspect output if available. Use a
+verified raw image obtained by a method documented for my exact revision.
+Record its length and SHA-256. Run locally: python3 ducky_hid.py inspect stock.bin
+Read the script before interpreting results. The scan is heuristic. Confirm
+the startup routine, address units, compression, input/output lengths and
+unique active configuration against live USB and HID descriptors. Require
+evidence for report routing and protocol support. If a candidate is missing,
+ambiguous or unsupported, say what further evidence is needed and stop.
+
+4. DESIGN A SEPARATE PROFILE
+Only after the evidence supports it, propose a table of old and new fields,
+offsets with coordinate systems, reasons, uncertainty and validation tests.
+For a standard nine-byte USB interface record, subclass is +6 and protocol +7.
+Do not globally replace bytes or copy model-specific constants. Verify an
+independent recovery method for this device before suggesting hardware use.
+Stop if protected data is involved or the block cannot fit exactly.
+
+5. REVIEWABLE OFFLINE BUILD
+Only if I approve a new profile, provide reviewable offline Python. Preserve
+existing checks. Require the exact new input hash and old fields. Refuse to
+overwrite files. Verify unchanged length, executable code, headers, endpoints,
+report descriptors and bytes outside the selected block. Independently decode
+and list every changed decoded offset and old/new value. Test wrong model,
+damaged input, already patched image, wrong size and the existing regression
+case. Distinguish tests run from tests proposed. Label new builds UNTESTED.
+End with a hardware-specific recovery checklist and test matrix, no flashing.
+
+REFERENCE EXAMPLE ONLY
+On one Ducky One 3 SF RGB V1.16 in 6KRO, IF1 changed from 03/00/01 to
+03/01/01. IF3 changed from 03/00/01 to 03/00/00 and stayed non-boot. The
+combined edit fit a fixed-size compressed block. Neither edit was tested
+alone. Never transfer its interface numbers, offsets, extra edit, boot keys
+or hashes to another revision. Start with Stage 1 for MY keyboard.
